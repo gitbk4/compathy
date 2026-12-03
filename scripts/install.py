@@ -149,7 +149,30 @@ def run_install(tool: str, scope: str, skill_keys: list) -> int:
             print("  In Antigravity, invoke via the skill description trigger")
         else:
             print("  In your agent, invoke a skill by name (for example /compathy) or by its description")
+        if "review" in skill_keys:
+            print_missing_reviewers()
     return 0 if ok else 1
+
+
+def print_missing_reviewers() -> None:
+    """List the upstream reviewers /compathy-review needs that are not installed.
+
+    Prints only: compathy never installs a reviewer, and three of the install
+    commands fetch third-party code.
+    """
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import review  # pylint: disable=import-outside-toplevel
+
+    missing = {name: r for name, r in review.check()["reviewers"].items() if not r["installed"]}
+    if not missing:
+        print("\n/compathy-review: all four reviewers are installed.")
+        return
+    print(f"\n/compathy-review needs these reviewers, which are not installed ({len(missing)} of 4).")
+    print("compathy does not install them. Review each before installing:")
+    for name, r in missing.items():
+        print(f"  {name} ({r['role']}): {r['repo']}")
+        print(f"    {r['install']}")
+    print("Until then, reviews fall back to Claude Code's /code-review and /security-review.")
 
 
 def run_uninstall(tool: str, scope: str, skill_keys: list) -> int:

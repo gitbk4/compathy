@@ -319,7 +319,7 @@ documented project decision is not reported as a finding. A review that
 shows the wiki is wrong or silent leads to a patterns page update.
 
 compathy does not bundle or install the reviewers. Install the ones you want;
-`/compathy-review check` lists what is missing and how to add it. The
+the installer and `/compathy-review check` list what is missing and how to add it. The
 installs it suggests skip ponytail's and impeccable's session hooks.
 impeccable sends anonymous telemetry by default; turn it off with
 `DO_NOT_TRACK=1` or `npx impeccable telemetry off`. A missing reviewer falls
