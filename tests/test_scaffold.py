@@ -1,5 +1,6 @@
 """Tests for scaffold.py — mode detection + structure creation."""
 import contextlib
+import io
 import json
 import os
 import sys
@@ -281,6 +282,69 @@ class TestDiscoveryIntegrationInScaffold(unittest.TestCase):
             for text in (second_claude, second_readme):
                 self.assertEqual(text.count(discovery.SENTINEL_START), 1)
                 self.assertEqual(text.count(discovery.SENTINEL_END), 1)
+
+
+    def test_breadcrumbs_flag_refreshes_an_old_section(self):
+        """--breadcrumbs rewrites a stale section in place and keeps the rest."""
+        with tempfile.TemporaryDirectory() as td, \
+             tempfile.TemporaryDirectory() as home, \
+             _isolated_home(Path(home)):
+            target = Path(td)
+            scaffold.create_structure(target, project_name="demo")
+            claude = target / "CLAUDE.md"
+            old = f"# Notes\n\n{discovery.SENTINEL_START}\nold section\n{discovery.SENTINEL_END}\n\nafter\n"
+            claude.write_text(old, encoding="utf-8")
+            argv = sys.argv
+            sys.argv = ["scaffold.py", "--target", str(target), "--breadcrumbs"]
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rc = scaffold.main()
+            finally:
+                sys.argv = argv
+            self.assertEqual(rc, 0)
+            text = claude.read_text(encoding="utf-8")
+            self.assertNotIn("old section", text)
+            self.assertIn("### Reviews (required)", text)
+            self.assertTrue(text.startswith("# Notes\n"))
+            self.assertTrue(text.endswith("after\n"))
+
+    def test_breadcrumbs_flag_restores_nothing_the_user_removed(self):
+        """--breadcrumbs only refreshes sections that exist; deleted files stay deleted."""
+        with tempfile.TemporaryDirectory() as td, \
+             tempfile.TemporaryDirectory() as home, \
+             _isolated_home(Path(home)):
+            target = Path(td)
+            scaffold.create_structure(target, project_name="demo")
+            for name in ("GEMINI.md", ".mcp.json"):
+                (target / name).unlink(missing_ok=True)
+            (target / "README.md").write_text("# Mine\n", encoding="utf-8")
+            argv = sys.argv
+            sys.argv = ["scaffold.py", "--target", str(target), "--breadcrumbs"]
+            out = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(out):
+                    rc = scaffold.main()
+            finally:
+                sys.argv = argv
+            self.assertEqual(rc, 0)
+            self.assertFalse((target / "GEMINI.md").exists())
+            self.assertFalse((target / ".mcp.json").exists())
+            self.assertEqual((target / "README.md").read_text(encoding="utf-8"), "# Mine\n")
+            result = json.loads(out.getvalue())
+            self.assertEqual(result["readme_md"], "skipped")
+            self.assertEqual(result["mcp_json"], "skipped")
+
+    def test_breadcrumbs_flag_refuses_without_wiki(self):
+        with tempfile.TemporaryDirectory() as td:
+            argv = sys.argv
+            sys.argv = ["scaffold.py", "--target", td, "--breadcrumbs"]
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    rc = scaffold.main()
+            finally:
+                sys.argv = argv
+            self.assertEqual(rc, 1)
+            self.assertFalse((Path(td) / "CLAUDE.md").exists())
 
 
 if __name__ == "__main__":

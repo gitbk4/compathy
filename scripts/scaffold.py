@@ -12,6 +12,7 @@ the project to a team persona in one step; see persona.py.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from datetime import date
 from pathlib import Path
@@ -201,6 +202,12 @@ def main() -> int:
         help="just detect mode (INIT|RECOMPILE) and exit",
     )
     ap.add_argument(
+        "--breadcrumbs",
+        action="store_true",
+        help="refresh the context section in CLAUDE.md, AGENTS.md, GEMINI.md, README.md "
+             "and the .mcp.json entry of an existing wiki, then exit",
+    )
+    ap.add_argument(
         "--from-persona",
         default=None,
         metavar="FILE|URL|ID",
@@ -220,6 +227,14 @@ def main() -> int:
 
     if args.check:
         print(detect_mode(target))
+        return 0
+
+    if args.breadcrumbs:
+        if detect_mode(target) != "RECOMPILE":
+            print(f"ERROR: no wiki at {context_root(target)}; run the scaffold first", file=sys.stderr)
+            return 1
+        print(json.dumps(discovery.write_discovery_breadcrumbs(
+            target, args.project_name or target.name, only_existing=True)))
         return 0
 
     if args.from_persona:

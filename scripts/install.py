@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install compathy skills for Claude Code, Antigravity, or any agent that loads SKILL.md skills.
 
-Installs the main compathy skill plus optional subskills (compare, augment, persona, respond, publish).
+Installs the main compathy skill plus optional subskills (compare, augment, persona, respond, publish, review).
 Default: install all skills. Use --skill to install a specific one.
 
 Prefers symlinks so `git pull` updates all installed skills. Falls back to
@@ -15,6 +15,7 @@ Usage:
   python3 scripts/install.py --claude --skill persona       # just compathy-persona
   python3 scripts/install.py --claude --skill respond       # just compathy-respond
   python3 scripts/install.py --claude --skill publish       # just compathy-publish
+  python3 scripts/install.py --claude --skill review        # just compathy-review
   python3 scripts/install.py --claude --workspace           # all skills, project-local
   python3 scripts/install.py --claude --uninstall           # remove all
   python3 scripts/install.py --claude --uninstall --skill main  # remove just main
@@ -37,6 +38,7 @@ SKILLS = {
     "persona": ("compathy-persona", "skills/compathy-persona"),
     "respond": ("compathy-respond", "skills/compathy-respond"),
     "publish": ("compathy-publish", "skills/compathy-publish"),
+    "review":  ("compathy-review",  "skills/compathy-review"),
 }
 
 TOOL_BASES = {
@@ -147,7 +149,30 @@ def run_install(tool: str, scope: str, skill_keys: list) -> int:
             print("  In Antigravity, invoke via the skill description trigger")
         else:
             print("  In your agent, invoke a skill by name (for example /compathy) or by its description")
+        if "review" in skill_keys:
+            print_missing_reviewers()
     return 0 if ok else 1
+
+
+def print_missing_reviewers() -> None:
+    """List the upstream reviewers /compathy-review needs that are not installed.
+
+    Prints only: compathy never installs a reviewer, and three of the install
+    commands fetch third-party code.
+    """
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import review  # pylint: disable=import-outside-toplevel
+
+    missing = {name: r for name, r in review.check()["reviewers"].items() if not r["installed"]}
+    if not missing:
+        print("\n/compathy-review: all four reviewers are installed.")
+        return
+    print(f"\n/compathy-review needs these reviewers, which are not installed ({len(missing)} of 4).")
+    print("compathy does not install them. Review each before installing:")
+    for name, r in missing.items():
+        print(f"  {name} ({r['role']}): {r['repo']}")
+        print(f"    {r['install']}")
+    print("Until then, reviews fall back to Claude Code's /code-review and /security-review.")
 
 
 def run_uninstall(tool: str, scope: str, skill_keys: list) -> int:
@@ -178,7 +203,7 @@ def main() -> int:
                             help="install into any agent's skills folder (agents that load SKILL.md skills)")
     ap.add_argument("--workspace", action="store_true",
                     help="install into current workspace instead of global")
-    ap.add_argument("--skill", choices=["main", "compare", "augment", "persona", "respond", "publish", "all"],
+    ap.add_argument("--skill", choices=["main", "compare", "augment", "persona", "respond", "publish", "review", "all"],
                     default="all",
                     help="which skill to install (default: all)")
     ap.add_argument("--uninstall", action="store_true",
