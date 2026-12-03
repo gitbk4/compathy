@@ -41,21 +41,29 @@ def _skill(base: Path, name: str) -> None:
 
 class TestCheck(unittest.TestCase):
     def test_reports_installed_and_missing(self):
-        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as td, _home(Path(home)):
+        with tempfile.TemporaryDirectory() as home, _home(Path(home)):
             _skill(Path(home) / ".claude" / "skills", "ponytail-review")
-            _skill(Path(td) / ".claude" / "skills", "hallmark")
-            out = review.check(Path(td))["reviewers"]
+            _skill(Path(home) / ".gemini" / "antigravity" / "skills", "hallmark")
+            out = review.check()["reviewers"]
             self.assertTrue(out["ponytail-review"]["installed"])
             self.assertTrue(out["hallmark"]["installed"])
             self.assertIsNone(out["hallmark"]["install"])
             self.assertFalse(out["security-audit"]["installed"])
             self.assertIn("security-audit-skill", out["security-audit"]["install"])
 
-    def test_finds_plugin_installs(self):
+    def test_ignores_reviewers_inside_the_project(self):
+        # A branch under review must not supply its own reviewer.
         with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as td, _home(Path(home)):
+            _skill(Path(td) / ".claude" / "skills", "security-audit")
+            out = review.scope(Path(td), None, "prepush")
+            audit = [r for r in out["run"] if r["skill"] == "security-audit"][0]
+            self.assertFalse(audit["installed"])
+
+    def test_finds_plugin_installs(self):
+        with tempfile.TemporaryDirectory() as home, _home(Path(home)):
             _skill(Path(home) / ".claude/plugins/cache/ponytail/ponytail/5.3.3/skills", "ponytail-review")
             _skill(Path(home) / ".claude/plugins/cache/impeccable/impeccable/4.10.0/.claude/skills", "impeccable")
-            out = review.check(Path(td))["reviewers"]
+            out = review.check()["reviewers"]
             self.assertTrue(out["ponytail-review"]["installed"])
             self.assertTrue(out["impeccable"]["installed"])
 

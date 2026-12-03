@@ -37,6 +37,16 @@ request names one reviewer ("run ponytail", "hallmark this"), run only that one.
 `{skill_dir}` is the directory containing this SKILL.md. The scripts live
 two levels up: `{skill_dir}/../../scripts/review.py`.
 
+For `check`, run this, list each reviewer as installed (with its path) or
+missing (with its `install` text), and stop:
+
+```bash
+python3 {skill_dir}/../../scripts/review.py check
+```
+
+Reviewers are looked up only in user-level skill folders and plugin
+installs. A reviewer inside the project being reviewed does not count.
+
 ---
 
 ## Step 1: Scope

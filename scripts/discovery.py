@@ -135,8 +135,10 @@ def _render_reviews_block() -> list:
         "  of the built-in `/code-review` and `/security-review` unless they name those.",
         "",
         "Changes only to `context/`, docs or other markdown need no review. Reviewers",
-        "report; fix what the user picks. If a reviewer is not installed, say so and",
-        "use the fallback `/compathy-review` names; never skip the step silently.",
+        "report. In a `task` review, fix your own Must fix and P0 findings; fix",
+        "anything else only when the user picks it. If a reviewer is not installed,",
+        "say so and use the fallback `/compathy-review` names; never skip the step",
+        "silently.",
     ]
 
 
@@ -221,6 +223,19 @@ def load_federation(target: Path):
         except LineageError:
             persona = None
     return lineage, persona
+
+
+def _refresh_section(target_path: Path, section_body: str) -> str:
+    """Replace an existing well-formed section; 'replaced' or 'skipped'."""
+    target_path = Path(target_path)
+    if not target_path.is_file():
+        return "skipped"
+    existing = target_path.read_text(encoding="utf-8")
+    start_idx = existing.find(SENTINEL_START)
+    end_idx = existing.find(SENTINEL_END)
+    if start_idx == -1 or end_idx <= start_idx:
+        return "skipped"
+    return upsert_section(target_path, section_body)
 
 
 def upsert_section(target_path: Path, section_body: str) -> str:
@@ -344,7 +359,7 @@ def upsert_mcp_json(target: Path) -> str:
     return status
 
 
-def write_discovery_breadcrumbs(target: Path, project_name: str) -> Dict[str, str]:
+def write_discovery_breadcrumbs(target: Path, project_name: str, only_existing: bool = False) -> Dict[str, str]:
     """Write CLAUDE.md, AGENTS.md, README.md, and .mcp.json breadcrumbs at project root.
 
     Returns a dict with keys 'claude_md', 'agents_md', 'gemini_md', 'readme_md', and 'mcp_json'. Markdown
@@ -355,6 +370,10 @@ def write_discovery_breadcrumbs(target: Path, project_name: str) -> Dict[str, st
     Files with non-markdown suffixes are skipped (defense in depth: both
     files are markdown by convention, but if a user has a binary CLAUDE.md
     for some reason, we won't damage it).
+
+    With ``only_existing``, only files that already hold a well-formed
+    section are rewritten ('replaced'); everything else, .mcp.json included,
+    is 'skipped'.
     """
     target = Path(target)
     lineage, persona = load_federation(target)
@@ -367,6 +386,10 @@ def write_discovery_breadcrumbs(target: Path, project_name: str) -> Dict[str, st
         "mcp_json": "skipped",
     }
 
+    # A refresh (only_existing) rewrites sections that are already there and
+    # nothing else: it never recreates a file or a section the user removed.
+    write = _refresh_section if only_existing else upsert_section
+
     for key, name in (("claude_md", CLAUDE_MD), ("agents_md", AGENTS_MD), ("readme_md", README_MD)):
         path = target / name
         # Both filenames end in .md, but if the file already exists with a
@@ -377,7 +400,7 @@ def write_discovery_breadcrumbs(target: Path, project_name: str) -> Dict[str, st
             result[key] = "skipped"
             continue
         try:
-            result[key] = upsert_section(path, section_body)
+            result[key] = write(path, section_body)
         except OSError as e:
             print(
                 f"[compathy/discovery] warning: failed to write {path}: {e}",
@@ -388,10 +411,12 @@ def write_discovery_breadcrumbs(target: Path, project_name: str) -> Dict[str, st
     gemini = target / GEMINI_MD
     if _markdown_ok(gemini):
         try:
-            result["gemini_md"] = upsert_section(gemini, f"{SENTINEL_START}\n{GEMINI_POINTER}\n{SENTINEL_END}")
+            result["gemini_md"] = write(gemini, f"{SENTINEL_START}\n{GEMINI_POINTER}\n{SENTINEL_END}")
         except OSError as e:
             print(f"[compathy/discovery] warning: failed to write {gemini}: {e}", file=sys.stderr)
 
+    if only_existing:
+        return result
     try:
         result["mcp_json"] = upsert_mcp_json(target)
     except OSError as e:

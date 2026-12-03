@@ -77,19 +77,23 @@ UI_NAMES = {"design.md", "product.md", "tailwind.config.js", "tailwind.config.ts
 GIT_TIMEOUT = 20
 
 
-def skill_dirs(target: Path) -> List[Path]:
-    """Directories a SKILL.md may sit in, nearest first."""
+def skill_dirs() -> List[Path]:
+    """User-level directories a reviewer's SKILL.md may sit in.
+
+    Never the project's own skill folders: a branch under review could ship a
+    fake reviewer that always says Ship.
+    """
     home = Path.home()
     return [
-        target / ".claude" / "skills",
         home / ".claude" / "skills",
         home / ".agents" / "skills",
+        home / ".gemini" / "antigravity" / "skills",
     ]
 
 
-def find_skill(name: str, target: Path) -> Optional[Path]:
+def find_skill(name: str) -> Optional[Path]:
     """Path to the installed SKILL.md for ``name``, or None."""
-    for base in skill_dirs(target):
+    for base in skill_dirs():
         md = base / name / "SKILL.md"
         if md.is_file():
             return md
@@ -104,11 +108,11 @@ def find_skill(name: str, target: Path) -> Optional[Path]:
     return None
 
 
-def check(target: Path) -> dict:
+def check() -> dict:
     """Report each reviewer as installed (with path) or missing (with install)."""
     out = {}
     for name, meta in REVIEWERS.items():
-        md = find_skill(name, target)
+        md = find_skill(name)
         out[name] = {
             "role": meta["role"],
             "installed": md is not None,
@@ -188,7 +192,7 @@ def scope(target: Path, base: Optional[str], kind: str) -> dict:
         out["ui_files"] = []
     always, ui_only = KINDS[kind]
     run = list(always) + (list(ui_only) if out["ui_files"] or kind in ("design", "hygiene") else [])
-    installed = check(target)["reviewers"]
+    installed = check()["reviewers"]
     out["run"] = [{"skill": s, "installed": installed[s]["installed"],
                    "install": installed[s]["install"]} for s in run]
     out["wiki"] = wiki_context(target)
@@ -209,7 +213,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = ap.parse_args(argv)
     target = Path(args.target).resolve()
     if args.cmd == "check":
-        result = check(target)
+        result = check()
     else:
         result = scope(target, args.base, args.kind)
     print(json.dumps(result, indent=2))

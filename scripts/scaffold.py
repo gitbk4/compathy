@@ -233,7 +233,8 @@ def main() -> int:
         if detect_mode(target) != "RECOMPILE":
             print(f"ERROR: no wiki at {context_root(target)}; run the scaffold first", file=sys.stderr)
             return 1
-        print(json.dumps(discovery.write_discovery_breadcrumbs(target, args.project_name or target.name)))
+        print(json.dumps(discovery.write_discovery_breadcrumbs(
+            target, args.project_name or target.name, only_existing=True)))
         return 0
 
     if args.from_persona:

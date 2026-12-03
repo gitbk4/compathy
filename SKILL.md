@@ -367,8 +367,9 @@ python3 {skill_dir}/scripts/scaffold.py --target . --breadcrumbs
 ```
 
 The last line refreshes the "Project context" section in CLAUDE.md,
-AGENTS.md, GEMINI.md and README.md, so projects scaffolded by an older
-compathy pick up new instructions (such as the required reviews).
+AGENTS.md, GEMINI.md and README.md wherever it already exists, so projects
+scaffolded by an older compathy pick up new instructions (such as the
+required reviews). It recreates no file or section the user removed.
 
 Fix errors. Show the user a summary of changes and any warnings (including
 staleness warnings — these mean code has drifted from docs).

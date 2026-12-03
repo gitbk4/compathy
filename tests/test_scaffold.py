@@ -308,6 +308,32 @@ class TestDiscoveryIntegrationInScaffold(unittest.TestCase):
             self.assertTrue(text.startswith("# Notes\n"))
             self.assertTrue(text.endswith("after\n"))
 
+    def test_breadcrumbs_flag_restores_nothing_the_user_removed(self):
+        """--breadcrumbs only refreshes sections that exist; deleted files stay deleted."""
+        with tempfile.TemporaryDirectory() as td, \
+             tempfile.TemporaryDirectory() as home, \
+             _isolated_home(Path(home)):
+            target = Path(td)
+            scaffold.create_structure(target, project_name="demo")
+            for name in ("GEMINI.md", ".mcp.json"):
+                (target / name).unlink(missing_ok=True)
+            (target / "README.md").write_text("# Mine\n", encoding="utf-8")
+            argv = sys.argv
+            sys.argv = ["scaffold.py", "--target", str(target), "--breadcrumbs"]
+            out = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(out):
+                    rc = scaffold.main()
+            finally:
+                sys.argv = argv
+            self.assertEqual(rc, 0)
+            self.assertFalse((target / "GEMINI.md").exists())
+            self.assertFalse((target / ".mcp.json").exists())
+            self.assertEqual((target / "README.md").read_text(encoding="utf-8"), "# Mine\n")
+            result = json.loads(out.getvalue())
+            self.assertEqual(result["readme_md"], "skipped")
+            self.assertEqual(result["mcp_json"], "skipped")
+
     def test_breadcrumbs_flag_refuses_without_wiki(self):
         with tempfile.TemporaryDirectory() as td:
             argv = sys.argv
