@@ -34,10 +34,11 @@ Based on [Andrej Karpathy's llm-wiki pattern](https://gist.github.com/karpathy/4
 | **compathy-persona** | `/compathy-persona <export\|search\|import\|sync\|status\|freshness\|update\|unlink\|whoami>` | Federate wikis across a company: org layer, team layers, and personas that let a member join instantly |
 | **compathy-publish** | `/compathy-publish <init\|mark\|plan\|apply\|push\|status>` | Share a core subset of your wiki; teammates link it read-only into their own wikis and stay current |
 | **compathy-respond** | `/compathy-respond <init\|start\|stop\|status\|review\|replay\|export>` | Answer Slack mentions and DMs for you during a set window, from the wiki, Linear and the calendar; escalate what it is unsure of |
+| **compathy-review** | `/compathy-review <task\|code\|design\|hygiene\|prepush\|check>` | Required reviews for work in a wiki project: code, design, design hygiene and a security check before PR pushes, each run with the wiki's conventions |
 
 ## Install
 
-Clone once, then use the installer. By default it installs **all six
+Clone once, then use the installer. By default it installs **all seven
 skills**. Pick `--claude` or `--antigravity`, or `--dir <skills folder>` for
 any other agent.
 
@@ -298,6 +299,37 @@ their own pages.
 
 Details and the threat model are in `ARCHITECTURE.md`; the owner's flow is
 in `skills/compathy-publish/SKILL.md`.
+
+## compathy-review (required reviews)
+
+Every project compathy scaffolds gets a "Reviews (required)" section in its
+CLAUDE.md and AGENTS.md. Any agent working there runs these before it calls
+a code or UI task done, and before it pushes a PR branch:
+
+| When | Command | Reviewer |
+|---|---|---|
+| a task changed code | `/compathy-review task` | [ponytail-review](https://github.com/DietrichGebert/ponytail), plus impeccable when UI changed |
+| a new page or screen, or a visual change | `/compathy-review design <path>` | [hallmark](https://github.com/Nutlope/hallmark) `audit` |
+| accessibility, tokens, responsive, performance | `/compathy-review hygiene <path>` | [impeccable](https://github.com/pbakaus/impeccable) `audit` |
+| before `git push` of a PR branch or `gh pr create` | `/compathy-review prepush` | ponytail-review and Cloudflare's [security-audit](https://github.com/cloudflare/security-audit-skill) on the diff, plus impeccable when UI changed |
+
+Before each run, compathy reads the wiki's `patterns/` pages and the pages
+tied to the changed files, and gives every reviewer a short brief, so a
+documented project decision is not reported as a finding. A review that
+shows the wiki is wrong or silent leads to a patterns page update.
+
+compathy does not bundle or install the reviewers. Install the ones you want;
+`/compathy-review check` lists what is missing and how to add it. The
+installs it suggests skip ponytail's and impeccable's session hooks.
+impeccable sends anonymous telemetry by default; turn it off with
+`DO_NOT_TRACK=1` or `npx impeccable telemetry off`. A missing reviewer falls
+back to Claude Code's built-in `/code-review` or `/security-review`.
+
+Existing projects pick up the section on their next `/compathy` run, or now:
+
+```bash
+python3 ~/Code/compathy/scripts/scaffold.py --target . --breadcrumbs
+```
 
 ## compathy-augment
 

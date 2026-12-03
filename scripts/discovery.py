@@ -73,15 +73,15 @@ def render_context_section(
     """Return the full section body (including sentinel markers) to inject.
 
     The body lists key entry points (index.md, schema.md, wiki/{entities,
-    concepts, patterns, summaries}, log.md) and includes a one-line note
-    about the flat-YAML frontmatter convention.
+    concepts, patterns, summaries}, log.md), includes a one-line note
+    about the flat-YAML frontmatter convention, and a "Reviews" block that
+    routes code, design, hygiene and pre-PR reviews to /compathy-review.
 
     When ``lineage`` (a parsed context/lineage.json) is given, a
     "Federation" block follows: the persona the project works as, the
     parent layers in reading order (org, then team, then this project),
     where their read-only caches live, and the pages to read first.
-    Without lineage the output is byte-identical to pre-federation
-    compathy, so standalone projects are unaffected.
+    Without lineage there is no Federation block.
 
     ``project_name`` is unused inside the standalone body (kept so the
     section stays project-agnostic and safely upsertable anywhere).
@@ -106,10 +106,38 @@ def render_context_section(
         "frontmatter plus markdown; compathy's `lint.py` validates the wire",
         "format.",
     ]
+    lines.extend(_render_reviews_block())
     if lineage:
         lines.extend(_render_federation_block(lineage, persona))
     lines.append(SENTINEL_END)
     return "\n".join(lines)
+
+
+def _render_reviews_block() -> list:
+    """Lines telling any agent which reviews every task here must pass."""
+    return [
+        "",
+        "### Reviews (required)",
+        "",
+        "Every task in this project that changes code or UI passes these reviews",
+        "before you call it done. They run through `/compathy-review`, which picks",
+        "the reviewer, scopes it to the change and passes it this wiki's conventions.",
+        "",
+        "- You changed code: `/compathy-review task` before reporting the task done",
+        "  (ponytail-review, plus impeccable audit when UI files changed).",
+        "- You built a new page or screen, or changed how one looks: add",
+        "  `/compathy-review design <path>` (hallmark audit).",
+        "- You are about to push a PR branch or run `gh pr create`:",
+        "  `/compathy-review prepush` first (ponytail-review and Cloudflare's",
+        "  security-audit on the diff, plus impeccable when UI changed). Do not push",
+        "  if it says Fix first, unless the user says to go ahead.",
+        "- The user asks for any review: route it through `/compathy-review`, in place",
+        "  of the built-in `/code-review` and `/security-review` unless they name those.",
+        "",
+        "Changes only to `context/`, docs or other markdown need no review. Reviewers",
+        "report; fix what the user picks. If a reviewer is not installed, say so and",
+        "use the fallback `/compathy-review` names; never skip the step silently.",
+    ]
 
 
 def _tilde(path: Path) -> str:

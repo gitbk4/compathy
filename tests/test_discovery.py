@@ -33,6 +33,15 @@ class TestRenderContextSection(unittest.TestCase):
         self.assertIn("context/wiki/log.md", body)
         self.assertIn("flat-YAML", body)
 
+    def test_routes_required_reviews(self):
+        body = discovery.render_context_section("demo")
+        self.assertIn("### Reviews (required)", body)
+        for cmd in ("/compathy-review task", "/compathy-review design",
+                    "/compathy-review prepush"):
+            self.assertIn(cmd, body)
+        # The reviews block sits inside the sentinels.
+        self.assertLess(body.index("### Reviews"), body.index(discovery.SENTINEL_END))
+
     def test_no_em_dashes(self):
         body = discovery.render_context_section("demo")
         # Repo convention: no em-dashes anywhere.

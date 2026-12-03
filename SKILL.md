@@ -363,7 +363,12 @@ current idioms. Patterns drift faster than concepts.
 ```bash
 python3 {skill_dir}/scripts/ingest.py --target . --commit-state
 python3 {skill_dir}/scripts/lint.py --target . --format json
+python3 {skill_dir}/scripts/scaffold.py --target . --breadcrumbs
 ```
+
+The last line refreshes the "Project context" section in CLAUDE.md,
+AGENTS.md, GEMINI.md and README.md, so projects scaffolded by an older
+compathy pick up new instructions (such as the required reviews).
 
 Fix errors. Show the user a summary of changes and any warnings (including
 staleness warnings — these mean code has drifted from docs).
@@ -460,6 +465,10 @@ reflect: no tracked paths — add related_paths to wiki pages to enable drift de
 10. **Parents are read-only; link, don't duplicate.** In a linked project,
     never edit `~/.compathy/layers/`. Resolve a slug before creating it;
     specialize an authoritative parent page only via `extends:`.
+11. **Reviews are part of the work.** Outside a compile, a task in this
+    project that changes code or UI runs `/compathy-review` before it is
+    done, and `/compathy-review prepush` before a PR push. See
+    `skills/compathy-review/SKILL.md`.
 
 ## When You're Done
 
