@@ -1,17 +1,20 @@
-# Unreleased: Required reviews
+# v0.6.0: Required reviews
 
-- New skill, `/compathy-review`: routes reviews to four upstream skills and
-  gives each the wiki's conventions. Code review goes to ponytail-review,
-  design review to hallmark audit, design hygiene to impeccable audit, and
-  the check before a PR push adds Cloudflare's security-audit on the diff.
-  `scripts/review.py` reports which reviewers are installed, the base ref,
-  the changed files and whether UI changed.
-- The "Project context" section compathy writes into CLAUDE.md and
-  AGENTS.md now has a "Reviews (required)" block: a code or UI task runs
-  `/compathy-review task` before it is done, and a PR branch runs
-  `/compathy-review prepush` before it is pushed.
-- `scaffold.py --breadcrumbs` refreshes that section in an existing project,
-  and the recompile runs it, so older projects pick up the change.
+Projects with a compathy wiki now review their own work. The context section
+in CLAUDE.md and AGENTS.md tells agents to run `/compathy-review` before a
+code or UI task is done, and `/compathy-review prepush` before a PR branch
+is pushed.
+
+- Code review goes to ponytail-review, design review to hallmark audit and
+  design hygiene to impeccable audit. Before a push, Cloudflare's
+  security-audit also reviews the diff.
+- Each reviewer gets a short brief from the wiki's patterns pages, so
+  documented decisions aren't reported as findings.
+- compathy doesn't install the reviewers. `/compathy-review check` lists
+  what's missing; Claude Code's `/code-review` and `/security-review` cover
+  the gaps.
+- `scaffold.py --breadcrumbs` refreshes the section in existing projects,
+  and each recompile runs it.
 
 # v0.5.1: Instructions for every agent, and the Slack stand-in
 
